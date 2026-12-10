@@ -25,7 +25,7 @@ biome or dimension bindings without hard-coding those choices into the mod.
 
 ## Development
 
-The current source tree targets Fabric for Minecraft 1.21.11, 26.1.2, 26.2, and 26.3. Run the complete build with:
+The current source tree targets Fabric for Minecraft 1.21.11, 26.1.2, 26.2, 26.3, and 26.4. Run the complete build with:
 
 ```powershell
 .\gradlew.bat buildAll --no-parallel
@@ -37,6 +37,16 @@ per-target runtime and sources JARs remain available below `versions/fabric-<min
 Gradle generates a separate IntelliJ IDEA client and server run configuration for every supported Minecraft target.
 All configurations intentionally share the root `run/` directory, while their module, Loom launch file, and Java
 runtime remain version-specific. Minecraft 1.21.11 uses Java 21; Minecraft 26.x uses Java 25.
+
+Run Gradle with Java 25. It provisions the Java 21 compilation toolchain for Minecraft 1.21.11 automatically.
+
+Minecraft 26.4 uses a bundled LibGui source port because the upstream 26.3 library uses older rendering APIs.
+Gradle rebuilds the pinned upstream sources automatically; see [the port notes](src/libguiCompat/26.4/README.md).
+
+Build dependencies pin reproducible inputs. Runtime metadata for the latest Minecraft target uses minimum versions
+without an upper limit, so later game or dependency versions can load when their APIs remain compatible. Older
+artifacts stop at the next known API break, including prereleases. Published game-version listings reflect tested
+releases; an open runtime range does not add untested releases to those listings.
 
 Reloading the Gradle project refreshes these configurations automatically. They can also be rebuilt from a terminal:
 

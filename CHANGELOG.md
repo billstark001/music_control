@@ -6,6 +6,27 @@
 
 ## Unreleased
 
+## v1.10.3
+
+Supports Fabric on Minecraft 1.21.11, 26.1.2, 26.2, 26.3, and 26.4.
+
+### Versions
+
+* Add Fabric support for Minecraft 26.4, including automatic discovery of the Flurry music disc.
+* Add an editable Ice Caves music node with the native Sulfur Caves music pool as its default parent.
+* Bundle a source-built LibGui compatibility port for Minecraft 26.4's GUI and rendering APIs.
+* Remove speculative upper version limits from the latest artifact's runtime compatibility declarations. Keep older artifacts bounded at known API breaks, including prereleases.
+
+### Fixes
+
+* Prevent a startup crash from the bundled Jankson wrapper on Minecraft 26.4.
+* Preserve jukebox song descriptions instead of displaying raw sound-file identifiers, including custom descriptions supplied by data packs.
+
+### Development
+
+* Update Fabric Loom to 1.19.7 and Gradle to 9.8.0 to support Mojang's LWJGL version strings in Minecraft 26.4.
+* Run CI with Java 25 for every target while retaining the Java 21 toolchain for Minecraft 1.21.11.
+
 ## v1.10.2
 
 Supports Fabric on Minecraft 1.21.11, 26.1.2, 26.2, and 26.3.
