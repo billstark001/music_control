@@ -1,0 +1,153 @@
+[
+  {
+    "paths": [
+      "client/BackgroundPainter.java",
+      "client/ScreenDrawing.java",
+      "widget/WButton.java",
+      "widget/WLabeledSlider.java",
+      "widget/WScrollBar.java",
+      "widget/WTextField.java"
+    ],
+    "before": "import net.minecraft.client.renderer.RenderPipelines;",
+    "after": "import net.minecraft.client.gui.GuiPipeline;",
+    "count": 1
+  },
+  {
+    "paths": [
+      "client/BackgroundPainter.java",
+      "client/ScreenDrawing.java",
+      "widget/WButton.java",
+      "widget/WLabeledSlider.java",
+      "widget/WScrollBar.java",
+      "widget/WTextField.java"
+    ],
+    "before": "RenderPipelines.GUI_TEXTURED",
+    "after": "GuiPipeline.TEXTURED",
+    "count": {
+      "client/BackgroundPainter.java": 1,
+      "client/ScreenDrawing.java": 3,
+      "widget/WButton.java": 1,
+      "widget/WLabeledSlider.java": 2,
+      "widget/WScrollBar.java": 5,
+      "widget/WTextField.java": 1
+    }
+  },
+  {
+    "paths": [
+      "widget/WTextField.java"
+    ],
+    "before": "RenderPipelines.GUI_TEXT_HIGHLIGHT",
+    "after": "GuiPipeline.TEXT_HIGHLIGHT",
+    "count": 1
+  },
+  {
+    "paths": [
+      "impl/mixin/client/GuiGraphicsExtractorAccessor.java"
+    ],
+    "before": "import com.mojang.renderpearl.api.pipeline.RenderPipeline;",
+    "after": "import net.minecraft.client.gui.GuiPipeline;",
+    "count": 1
+  },
+  {
+    "paths": [
+      "impl/mixin/client/GuiGraphicsExtractorAccessor.java"
+    ],
+    "before": "RenderPipeline pipeline",
+    "after": "GuiPipeline pipeline",
+    "count": 1
+  },
+  {
+    "paths": [
+      "widget/WButton.java",
+      "widget/WToggleButton.java",
+      "widget/WTabPanel.java"
+    ],
+    "before": "SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F)",
+    "after": "SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK)",
+    "count": 1
+  },
+  {
+    "paths": [
+      "widget/WAbstractSlider.java",
+      "widget/WTextField.java"
+    ],
+    "before": "Mth.clamp(",
+    "after": "Math.clamp(",
+    "count": {
+      "widget/WAbstractSlider.java": 3,
+      "widget/WTextField.java": 1
+    }
+  },
+  {
+    "paths": [
+      "ValidatedSlot.java"
+    ],
+    "before": "super(inventory, index, x, y);",
+    "after": "super(inventory, index, x, y, inventory instanceof net.minecraft.world.entity.player.Inventory\n\t\t\t\t? (index < 9 ? Section.HOTBAR : Section.INVENTORY) : Section.CONTAINER);",
+    "count": 1
+  },
+  {
+    "paths": [
+      "client/WidgetHudElement.java"
+    ],
+    "before": "public void extractRenderState(GuiGraphicsExtractor context, DeltaTracker tickCounter) {",
+    "after": "public void extractRenderState(GuiGraphicsExtractor context) {",
+    "count": 1
+  },
+  {
+    "paths": [
+      "client/CottonClientScreen.java"
+    ],
+    "before": "public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {\n\t\tsuper.extractRenderState(graphics, mouseX, mouseY, a);",
+    "after": "public void extractRenderState(GuiGraphicsExtractor graphics) {\n\t\tint mouseX = graphics.mouseX();\n\t\tint mouseY = graphics.mouseY();\n\t\tfloat a = graphics.partialTicks();\n\t\tsuper.extractRenderState(graphics);",
+    "count": 1
+  },
+  {
+    "paths": [
+      "client/CottonInventoryScreen.java"
+    ],
+    "before": "public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {\n\t\tsuper.extractRenderState(graphics, mouseX, mouseY, a);",
+    "after": "public void extractRenderState(GuiGraphicsExtractor graphics) {\n\t\tsuper.extractRenderState(graphics);\n\t\textractTooltip(graphics, graphics.mouseX(), graphics.mouseY());",
+    "count": 1
+  },
+  {
+    "paths": [
+      "client/CottonInventoryScreen.java"
+    ],
+    "before": "\t@Override\n\tprotected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {\n\t\tsuper.extractTooltip(graphics, mouseX, mouseY);",
+    "after": "\tprotected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {",
+    "count": 1
+  },
+  {
+    "paths": [
+      "client/CottonInventoryScreen.java"
+    ],
+    "before": "protected void extractLabels(GuiGraphicsExtractor context, int mouseX, int mouseY) {",
+    "after": "protected void extractLabels(GuiGraphicsExtractor context) {",
+    "count": 1
+  },
+  {
+    "paths": [
+      "impl/mixin/client/AbstractContainerScreenMixin.java"
+    ],
+    "before": "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V",
+    "after": "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
+    "count": 1
+  },
+  {
+    "paths": [
+      "impl/mixin/client/AbstractContainerScreenMixin.java"
+    ],
+    "before": "private void onSuperRender(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo info) {",
+    "after": "private void onSuperRender(GuiGraphicsExtractor context, CallbackInfo info) {",
+    "count": 1
+  },
+  {
+    "paths": [
+      "impl/mixin/client/AbstractContainerScreenMixin.java"
+    ],
+    "before": "cottonInventoryScreen.paintDescription(context, mouseX, mouseY, delta);",
+    "after": "cottonInventoryScreen.paintDescription(context, context.mouseX(), context.mouseY(), context.partialTicks());",
+    "count": 1
+  }
+]

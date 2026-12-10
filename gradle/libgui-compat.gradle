@@ -1,0 +1,227 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+import java.util.regex.Pattern
+
+// LibGui has no 26.4 release yet. Rebuild its pinned MIT-licensed sources rather
+// than relaxing its rendering dependency across incompatible GUI APIs.
+// Upstream: https://github.com/CottonMC/LibGUI, version 18.0.1+26.3-rc-2.
+def target = rootProject.ext.targets[project.ext.minecraftTarget]
+def loaderVersion = target.loader ?: rootProject.loader_version
+def upstreamVersion = "18.0.1+26.3-rc-2"
+def compatibilityVersion = "18.0.2+26.4-musiccontrol.1"
+def janksonUpstreamVersion = "14.0.0+j1.2.3"
+// Build metadata does not affect Fabric's version ordering. A real patch
+// increment lets the dependency solver reject another mod's broken old wrapper.
+def janksonCompatibilityVersion = "14.0.1+26.4-musiccontrol.1"
+def compatibilityRoot = layout.buildDirectory.dir("libgui-compat")
+def sourceDirectory = compatibilityRoot.map { it.dir("sources") }
+def metadataDirectory = compatibilityRoot.map { it.dir("metadata") }
+def patchFile = rootProject.file("src/libguiCompat/26.4/patches.json")
+def janksonSourceDirectory = compatibilityRoot.map { it.dir("jankson-sources") }
+def janksonMetadataDirectory = compatibilityRoot.map { it.dir("jankson-metadata") }
+def janksonPatchFile = rootProject.file("src/libguiCompat/26.4/jankson-patches.json")
+
+if (target.minecraft != "26.4" || target.libGui != upstreamVersion) {
+    throw new GradleException("The LibGui 26.4 source port requires LibGui ${upstreamVersion}")
+}
+
+configurations {
+    libGuiCompatBinary { canBeConsumed = false; transitive = false }
+    libGuiCompatSources { canBeConsumed = false; transitive = false }
+    janksonCompatBinary { canBeConsumed = false; transitive = false }
+    janksonCompatSources { canBeConsumed = false; transitive = false }
+    libGuiCompatCompile {
+        canBeConsumed = false
+        extendsFrom(configurations.minecraftLibraries, configurations.loaderLibraries)
+    }
+    libGuiCompatElements {
+        canBeResolved = false
+        canBeConsumed = true
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+        }
+        outgoing.capability("io.github.cottonmc:LibGui:${compatibilityVersion}")
+    }
+}
+
+dependencies {
+    libGuiCompatBinary "io.github.cottonmc:LibGui:${upstreamVersion}"
+    libGuiCompatSources "io.github.cottonmc:LibGui:${upstreamVersion}:sources"
+    janksonCompatBinary "io.github.cottonmc:Jankson-Fabric:${janksonUpstreamVersion}"
+    janksonCompatSources "io.github.cottonmc:Jankson-Fabric:${janksonUpstreamVersion}:sources"
+    libGuiCompatCompile "io.github.cottonmc:LibGui:${upstreamVersion}"
+    libGuiCompatCompile "net.fabricmc.fabric-api:fabric-api:${target.fabricApi}"
+    libGuiCompatCompile "net.fabricmc:fabric-loader:${loaderVersion}"
+    libGuiCompatCompile "com.terraformersmc:modmenu:${target.modMenu}"
+    libGuiCompatCompile "org.jetbrains:annotations:26.0.2"
+    libGuiCompatCompile "org.jspecify:jspecify:1.0.0"
+    // File dependencies carry no POM. Keep upstream's non-Fabric dependencies
+    // available to development runs; the upstream nested JARs remain packaged.
+    implementation "blue.endless:jankson:1.2.3"
+    implementation "io.github.juuxel:libninepatch:1.2.0"
+}
+
+def verifyHash = { File file, String expected ->
+    def actual = MessageDigest.getInstance("SHA-256").digest(file.bytes).encodeHex().toString()
+    if (actual != expected) {
+        throw new GradleException("Unexpected upstream LibGui artifact: ${file.name} (${actual})")
+    }
+}
+
+def applySourcePatches = { File sources, String packagePath, File patches ->
+    new JsonSlurper().parse(patches).each { patch ->
+        patch.paths.each { path ->
+            def file = new File(sources, "${packagePath}/${path}")
+            def text = file.getText("UTF-8")
+            def count = text.split(Pattern.quote(patch.before as String), -1).length - 1
+            def expectedCount = patch.count instanceof Map ? patch.count[path] : patch.count
+            if (count != expectedCount) {
+                throw new GradleException("Compatibility patch no longer matches ${path}: expected ${expectedCount}, found ${count}")
+            }
+            file.setText(text.replace(patch.before as String, patch.after as String), "UTF-8")
+        }
+    }
+}
+
+def prepareSources = tasks.register("prepareLibGuiCompatSources", Sync) {
+    from({ zipTree(configurations.libGuiCompatSources.singleFile) }) { include "**/*.java" }
+    into(sourceDirectory)
+    inputs.file(patchFile)
+    doFirst {
+        verifyHash(configurations.libGuiCompatSources.singleFile,
+                "89c98f594fe02cbcf35e330b497a491fe5fadbf28396f1258374fdcae6e7f61a")
+    }
+    doLast {
+        applySourcePatches(sourceDirectory.get().asFile, "io/github/cottonmc/cotton/gui", patchFile)
+    }
+}
+
+def compileCompatibility = tasks.register("compileLibGuiCompatJava", JavaCompile) {
+    dependsOn(prepareSources)
+    source(sourceDirectory)
+    classpath = files(loom.namedMinecraftJars, configurations.libGuiCompatCompile)
+    destinationDirectory = compatibilityRoot.map { it.dir("classes") }
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+    options.release = 25
+    options.encoding = "UTF-8"
+    options.compilerArgs.add("-proc:none")
+}
+
+def prepareJanksonSources = tasks.register("prepareJanksonCompatSources", Sync) {
+    from({ zipTree(configurations.janksonCompatSources.singleFile) }) { include "**/*.java" }
+    into(janksonSourceDirectory)
+    inputs.file(janksonPatchFile)
+    doFirst {
+        verifyHash(configurations.janksonCompatSources.singleFile,
+                "04d2a6c3cd62bdf6997d9f569031d6101b5bf1e77a448d34631916847e4170b9")
+    }
+    doLast {
+        applySourcePatches(janksonSourceDirectory.get().asFile, "io/github/cottonmc/jankson", janksonPatchFile)
+    }
+}
+
+def compileJankson = tasks.register("compileJanksonCompatJava", JavaCompile) {
+    dependsOn(prepareJanksonSources)
+    source(janksonSourceDirectory)
+    classpath = files(loom.namedMinecraftJars, configurations.libGuiCompatCompile)
+    destinationDirectory = compatibilityRoot.map { it.dir("jankson-classes") }
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+    options.release = 25
+    options.encoding = "UTF-8"
+    options.compilerArgs.add("-proc:none")
+}
+
+def prepareJanksonMetadata = tasks.register("prepareJanksonCompatMetadata") {
+    inputs.files(configurations.janksonCompatBinary)
+    inputs.property("compatibilityVersion", janksonCompatibilityVersion)
+    outputs.dir(janksonMetadataDirectory)
+    doLast {
+        verifyHash(configurations.janksonCompatBinary.singleFile,
+                "258b0951ec11a00936063ef15db405241fca5ddfca54a71af29946210ee2e61c")
+        def original = zipTree(configurations.janksonCompatBinary.singleFile)
+                .matching { include "fabric.mod.json" }.singleFile
+        def metadata = new JsonSlurper().parse(original)
+        if (metadata.version != janksonUpstreamVersion) {
+            throw new GradleException("Unexpected Jankson metadata; review the 26.4 source port")
+        }
+        metadata.version = janksonCompatibilityVersion
+        metadata.depends.minecraft = ">=26.4"
+        def output = janksonMetadataDirectory.get().file("fabric.mod.json").asFile
+        output.parentFile.mkdirs()
+        output.setText(JsonOutput.prettyPrint(JsonOutput.toJson(metadata)) + "\n", "UTF-8")
+    }
+}
+
+def janksonCompatibilityJar = tasks.register("janksonCompatJar", Jar) {
+    dependsOn(compileJankson, prepareJanksonMetadata)
+    archiveFileName = "Jankson-Fabric-${janksonCompatibilityVersion}.jar"
+    destinationDirectory = compatibilityRoot
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from({ zipTree(configurations.janksonCompatBinary.singleFile) }) {
+        exclude "**/*.class", "fabric.mod.json", "META-INF/MANIFEST.MF"
+    }
+    from(compileJankson)
+    from(janksonMetadataDirectory)
+    // The published wrapper declares MIT in fabric.mod.json but ships no
+    // standalone license file. Keep that declaration and add source attribution.
+    from(rootProject.file("src/libguiCompat/26.4/JANKSON-NOTICE.txt")) { into "META-INF/music-control" }
+}
+
+def prepareMetadata = tasks.register("prepareLibGuiCompatMetadata") {
+    inputs.files(configurations.libGuiCompatBinary)
+    inputs.property("compatibilityVersion", compatibilityVersion)
+    outputs.dir(metadataDirectory)
+    doLast {
+        verifyHash(configurations.libGuiCompatBinary.singleFile,
+                "7c75252ef4d11cc90f58b57485cf0a2bdebf930a88b7cb15ad0d7ec49f08689e")
+        def original = zipTree(configurations.libGuiCompatBinary.singleFile)
+                .matching { include "fabric.mod.json" }.singleFile
+        def metadata = new JsonSlurper().parse(original)
+        if (metadata.version != upstreamVersion || metadata.depends["fabric-rendering-v1"] != "^27.0.14") {
+            throw new GradleException("Unexpected LibGui metadata; review the 26.4 source port")
+        }
+        metadata.version = compatibilityVersion
+        metadata.depends.minecraft = ">=26.4"
+        metadata.depends["fabric-rendering-v1"] = ">=30.0.3"
+        metadata.depends.jankson = ">=14.0.1"
+        // These are minimum API requirements, not known upper compatibility
+        // limits. Let future versions load when their APIs remain compatible.
+        metadata.depends.replaceAll { key, value -> value.startsWith("^") ? ">=${value.substring(1)}" : value }
+        metadata.jars = metadata.jars.collect { entry ->
+            entry.file == "META-INF/jars/Jankson-Fabric-${janksonUpstreamVersion}.jar"
+                    ? [file: "META-INF/jars/Jankson-Fabric-${janksonCompatibilityVersion}.jar"] : entry
+        }
+        def output = metadataDirectory.get().file("fabric.mod.json").asFile
+        output.parentFile.mkdirs()
+        output.setText(JsonOutput.prettyPrint(JsonOutput.toJson(metadata)) + "\n", "UTF-8")
+    }
+}
+
+def compatibilityJar = tasks.register("libGuiCompatJar", Jar) {
+    dependsOn(compileCompatibility, prepareMetadata, janksonCompatibilityJar)
+    archiveFileName = "LibGui-${compatibilityVersion}.jar"
+    destinationDirectory = compatibilityRoot
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    from({ zipTree(configurations.libGuiCompatBinary.singleFile) }) {
+        exclude "**/*.class", "fabric.mod.json", "META-INF/MANIFEST.MF"
+        exclude "META-INF/jars/Jankson-Fabric-${janksonUpstreamVersion}.jar"
+    }
+    from(compileCompatibility)
+    from(metadataDirectory)
+    from(janksonCompatibilityJar) { into "META-INF/jars" }
+    from(rootProject.file("src/libguiCompat/26.4/README.md")) { into "META-INF/music-control" }
+}
+
+dependencies {
+    implementation(files(compatibilityJar))
+    implementation(files(janksonCompatibilityJar))
+    // Loom requires component capabilities when nesting a generated artifact.
+    include(project(path: project.path, configuration: "libGuiCompatElements"))
+}
+
+artifacts { add("libGuiCompatElements", compatibilityJar) }

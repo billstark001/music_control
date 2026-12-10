@@ -124,12 +124,18 @@ dependencies {
         api include("me.shedaniel.cloth:cloth-config-fabric:${target.clothConfig}") {
             exclude(group: "net.fabricmc.fabric-api")
         }
-        implementation include("io.github.cottonmc:LibGui:${target.libGui}")
+        if (target.minecraft != "26.4") {
+            implementation include("io.github.cottonmc:LibGui:${target.libGui}")
+        }
     }
 
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+if (target.minecraft == "26.4") {
+    apply from: rootProject.file("gradle/libgui-compat.gradle")
 }
 
 def resourceProperties = [

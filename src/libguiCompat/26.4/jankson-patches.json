@@ -1,0 +1,26 @@
+[
+  {
+    "paths": ["JanksonFactory.java"],
+    "before": "import net.minecraft.commands.synchronization.ArgumentTypeInfo;",
+    "after": "import net.minecraft.commands.arguments.SerializableArgument;",
+    "count": 1
+  },
+  {
+    "paths": ["JanksonFactory.java"],
+    "before": "ArgumentTypeInfo.class",
+    "after": "SerializableArgument.Type.class",
+    "count": 1
+  },
+  {
+    "paths": ["JanksonFactory.java"],
+    "before": "import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTestType;",
+    "after": "import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;",
+    "count": 1
+  },
+  {
+    "paths": ["JanksonFactory.java"],
+    "before": "register(builder, RuleTestType.class,                BuiltInRegistries.RULE_TEST);",
+    "after": "// Rule-test types now share MapCodec with other registries; serialize\n\t\t// actual rule tests through their codec instead of claiming all MapCodecs.\n\t\tregisterCodecBasedSerializer(builder, RuleTest.class, RuleTest.CODEC);",
+    "count": 1
+  }
+]

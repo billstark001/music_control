@@ -1,0 +1,8 @@
+Jankson-Fabric
+Authors: Falkreon and The Cotton Project
+Source: https://github.com/CottonMC/Jankson-Fabric
+License: MIT, as declared in the original artifact's fabric.mod.json.
+
+Music Control rebuilds version 14.0.0+j1.2.3 for the Minecraft 26.4 registry
+APIs. The original nested blue.endless Jankson 1.2.3 JAR is included unchanged.
+The exact source changes are in src/libguiCompat/26.4/jankson-patches.json.
