@@ -2,8 +2,12 @@ package com.github.charlyb01.music_control.client;
 
 import com.github.charlyb01.music_control.api.EmptyBehavior;
 import com.github.charlyb01.music_control.api.ParentMix;
+import com.github.charlyb01.music_control.categories.Music;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
 import org.junit.jupiter.api.Test;
+
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -74,13 +78,13 @@ class MusicVersionProfileTest {
     }
 
     @Test
-    void minecraft263AddsDappledForestAsAnEditableForestChild() {
+    void minecraft263AndLaterAddDappledForestAsAnEditableForestChild() {
         MusicVersionProfile profile = MusicVersionProfile.current();
         Identifier dappledBiome = Identifier.parse("minecraft:dappled_forest");
         Identifier dappledNode = Identifier.parse("minecraft:music.overworld.dappled_forest");
         Identifier forestNode = Identifier.parse("minecraft:music.overworld.forest");
 
-        if ("26.3".equals(profile.minecraftVersion())) {
+        if ("26.3".equals(profile.minecraftVersion()) || "26.4".equals(profile.minecraftVersion())) {
             assertEquals(dappledNode, profile.biomeBindings().get(dappledBiome));
             assertTrue(profile.nodes().get(dappledNode).parents().contains(forestNode));
             assertTrue(profile.portableMembers(forestNode).contains(dappledNode));
@@ -88,5 +92,38 @@ class MusicVersionProfileTest {
             assertNull(profile.biomeBindings().get(dappledBiome));
             assertFalse(profile.nodes().containsKey(dappledNode));
         }
+    }
+
+    @Test
+    void minecraft264AddsEditableIceCavesWhilePreservingNativeMusicByDefault() {
+        MusicVersionProfile profile = MusicVersionProfile.current();
+        Identifier iceBiome = Identifier.parse("minecraft:ice_caves");
+        Identifier iceNode = Identifier.parse("minecraft:music.overworld.ice_caves");
+        Identifier nativeEvent = Identifier.parse("minecraft:music.overworld.sulfur_caves");
+
+        if (!"26.4".equals(profile.minecraftVersion())) {
+            assertNull(profile.biomeBindings().get(iceBiome));
+            assertFalse(profile.nodes().containsKey(iceNode));
+            return;
+        }
+
+        assertEquals(iceNode, profile.biomeBindings().get(iceBiome));
+        assertTrue(profile.isSyntheticEvent(iceNode));
+        assertFalse(profile.isSyntheticEvent(nativeEvent));
+        assertEquals(Set.of(nativeEvent), profile.nodes().get(iceNode).parents());
+        assertTrue(profile.portableEvents().get(nativeEvent).includeBase());
+        assertEquals(Set.of(iceNode), profile.portableMembers(nativeEvent));
+
+        MusicGraphSnapshot.Builder builder = new MusicGraphSnapshot.Builder();
+        profile.nodes().forEach((id, node) -> builder.putNode(id, node.options(), node.parents()));
+        profile.biomeBindings().forEach(builder::bindBiome);
+        MusicGraphSnapshot graph = builder.build();
+        Music nativeTrack = new Music(Identifier.parse("minecraft:music/game/an_ordinary_day"));
+        MusicGraphSnapshot.PoolSelection selection = graph.resolvePool(
+                graph.nodeForBiome(iceBiome), Set.of(nativeTrack), RandomSource.create(42));
+
+        assertTrue(selection.vanilla());
+        assertFalse(selection.silent());
+        assertEquals(Set.of(nativeTrack), selection.pool());
     }
 }

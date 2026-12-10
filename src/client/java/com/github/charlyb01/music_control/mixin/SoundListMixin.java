@@ -41,7 +41,11 @@ public class SoundListMixin {
             switch (sound.getType()) {
                 case FILE -> {
                     if (SoundManager.validateSoundResource(sound, id, resourceFactory)) {
+#if MC_VERSION >= 260400
+                        WeighedSoundEvents newWeightedSoundSet = new WeighedSoundEvents(entry.getSubtitle());
+#else
                         WeighedSoundEvents newWeightedSoundSet = new WeighedSoundEvents(id, entry.getSubtitle());
+#endif
 
                         this.registry.put(identifier, newWeightedSoundSet);
                         newWeightedSoundSet.addSound(sound);

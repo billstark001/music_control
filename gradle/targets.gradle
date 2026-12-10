@@ -52,5 +52,19 @@ ext.targets = [
         libGui: "18.0.1+26.3-rc-2",
         minecraftRange: "~26.3",
         remapped: false
+    ],
+    "26.4": [
+        minecraft: "26.4",
+        preprocessorVersion: 260400,
+        javaVersion: 25,
+        mixinJava: "JAVA_25",
+        loader: "0.20.1",
+        fabricApi: "0.169.3+26.4",
+        fabricApiMin: "0.169.3",
+        modMenu: "22.0.0-rc.1",
+        clothConfig: "26.4.162",
+        libGui: "18.0.1+26.3-rc-2",
+        minecraftRange: "~26.4",
+        remapped: false
     ]
 ]

@@ -500,7 +500,11 @@ public abstract class MusicTrackerMixin implements MusicTrackerAccess {
                             : SoundEvent.createVariableRangeEvent(MusicControlClient.currentMusic));
         }
 
+#if MC_VERSION >= 260400
+        if (this.currentMusic != null) {
+#else
         if (this.currentMusic != null && this.currentMusic.getSound() != SoundManager.EMPTY_SOUND) {
+#endif
             SoundEngine.PlayResult result = this.minecraft.getSoundManager().play(this.currentMusic);
             if (result != SoundEngine.PlayResult.NOT_STARTED) return result;
         }

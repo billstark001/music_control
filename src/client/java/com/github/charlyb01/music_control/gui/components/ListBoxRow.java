@@ -56,7 +56,11 @@ final class ListBoxRow extends WLabel {
 
     private void activate() {
         Minecraft.getInstance().getSoundManager()
+#if MC_VERSION >= 260400
+                .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+#else
                 .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+#endif
         onSelect.run();
         refreshAppearance(true);
     }
