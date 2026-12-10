@@ -1,4 +1,7 @@
 // Settings and build tasks share this Minecraft target matrix.
+// Older artifacts stop at observed API breaks, including their prereleases.
+// The latest artifact has no speculative upper bound; build versions pin inputs,
+// while runtime dependency declarations express compatibility separately.
 ext.targets = [
     "1.21.11": [
         minecraft: "1.21.11",
@@ -10,7 +13,7 @@ ext.targets = [
         modMenu: "17.0.1-beta.1",
         clothConfig: "21.11.153",
         libGui: "15.1.0+1.21.11",
-        minecraftRange: "~1.21.11",
+        minecraftRange: ">=1.21.11 <26.1-",
         remapped: true
     ],
     "26.1.2": [
@@ -23,7 +26,7 @@ ext.targets = [
         modMenu: "18.0.0",
         clothConfig: "26.1.154",
         libGui: "16.0.1+26.1",
-        minecraftRange: "~26.1.2",
+        minecraftRange: ">=26.1.2 <26.2-",
         remapped: false
     ],
     "26.2": [
@@ -36,7 +39,7 @@ ext.targets = [
         modMenu: "20.0.1",
         clothConfig: "26.2.155",
         libGui: "17.0.0+26.2",
-        minecraftRange: "~26.2",
+        minecraftRange: ">=26.2 <26.3-",
         remapped: false
     ],
     "26.3": [
@@ -50,7 +53,7 @@ ext.targets = [
         modMenu: "21.0.0-beta.1",
         clothConfig: "26.3.158",
         libGui: "18.0.1+26.3-rc-2",
-        minecraftRange: "~26.3",
+        minecraftRange: ">=26.3 <26.4-",
         remapped: false
     ],
     "26.4": [
@@ -64,7 +67,7 @@ ext.targets = [
         modMenu: "22.0.0-rc.1",
         clothConfig: "26.4.162",
         libGui: "18.0.1+26.3-rc-2",
-        minecraftRange: "~26.4",
+        minecraftRange: ">=26.4",
         remapped: false
     ]
 ]
